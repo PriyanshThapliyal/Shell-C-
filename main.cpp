@@ -9,21 +9,42 @@
 std::string getParhFromHome()
 {
     std::string str = std::filesystem::current_path();
-    return str.substr(str.find_last_of("/") + 1);
+    return str;
 }
+
+std::vector<std::string> hist;
+
+// TODO: add a history of commands
+
+// std::vector<std::string> history(std::string input)
+// {
+    // if(input != "")
+        // hist.push_back(input);
+// }
+
 
 int main()
 {
     while(true)
     {
-        std::cout << "[~" << getParhFromHome() << "]$";
+        std::cout << "[~" << getParhFromHome() << "]$" << std::endl << "->";
 
         std::string input;
+        int leftArgCount;
+        std::vector<std::string> parsedArgs;
+
         std::getline(std::cin, input);
 
-        std::vector<std::string> parsedInput = parser(input);
-
-        std::cout << executeCommand(parsedInput) << std::endl;
+        if(input.find("|") != std::string::npos)
+        {
+            parsedArgs = pipeParse(input, leftArgCount);
+            pipeExecution(parsedArgs, leftArgCount);
+        }
+        else
+        {
+            parsedArgs = parser(input);
+            executeCommand(parsedArgs);
+        }
     }
 
     return 0;
