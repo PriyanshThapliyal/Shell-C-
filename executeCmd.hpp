@@ -6,7 +6,7 @@
 #include <vector>
 #include <string>
 
-#include "cd.hpp"
+#include "builtin.hpp"
 
 std::string executeCommand(std::vector<std::string> input)
 {
@@ -16,6 +16,11 @@ std::string executeCommand(std::vector<std::string> input)
     {
         if(input.size() == 1) return "Path not provided";
         changeDir(input[1]);
+        return "";
+    }
+    else if(input[0] == "type")
+    {
+        type(input[1]);
         return "";
     }
 
