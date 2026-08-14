@@ -15,6 +15,8 @@ void changeDir(std::string givenPath)
     if(givenPath == ".") return;
     else if(givenPath == "..")
         newPath =   fs::current_path().parent_path();
+    else if(givenPath == "~")
+        newPath = "/home/squidchampion000";
     else
         newPath = fs::absolute(givenPath);
 
@@ -29,6 +31,11 @@ void changeDir(std::string givenPath)
         perror("cd");
     }
     return;
+}
+
+void pwd()
+{
+    std::cout << fs::current_path() << std::endl;
 }
 
 bool findFile(const std::array<fs::path, 6>& directoryArray, const std::string& filename, fs::path& filePath) {
@@ -57,7 +64,7 @@ void type(std::string cmd)
     
     fs::path filePath;
 
-    if(cmd == "cd"|| cmd == "type")
+    if(cmd == "cd"|| cmd == "type" || cmd == "pwd")
     {
         std::cout << cmd << " is a builtin." << std::endl;
     }

@@ -5,8 +5,12 @@
 #include <iostream>
 #include <vector>
 #include <string>
+#include <fstream>
+#include <cstdio>
 
 #include "builtin.hpp"
+
+namespace fs = std::filesystem;
 
 std::string executeCommand(std::vector<std::string> input)
 {
@@ -21,6 +25,11 @@ std::string executeCommand(std::vector<std::string> input)
     else if(input[0] == "type")
     {
         type(input[1]);
+        return "";
+    }
+    else if(input[0] == "pwd")
+    {
+        pwd();
         return "";
     }
 
@@ -137,4 +146,97 @@ void pipeExecution(std::vector<std::string> parsedArgs, int leftArgCount)
     // Wait for both child process to finish up
     waitpid(pid1, nullptr, 0);
     waitpid(pid2, nullptr, 0);
+}
+
+void renApExecute(std::vector<std::string> parsedArgs, int& leftArgCount, std::string opStr)
+{
+    if(leftArgCount == parsedArgs.size() || leftArgCount == 0)
+    {
+        std::cerr << "Invalid command" << std::endl;
+        return;
+    }
+
+    std::string fileName = parsedArgs[leftArgCount];
+
+    std::vector<char*> leftCmd;
+    for(int i = 0; i < leftArgCount; i++)
+    {
+        leftCmd.push_back(const_cast<char*>(parsedArgs[i].c_str()));
+    }
+    leftCmd.push_back(nullptr);
+
+    int pipefd[2];
+
+    if(pipe(pipefd) == -1)
+    {
+        perror("pipe failed");
+        return;
+    }
+
+    pid_t pid = fork();
+
+    if(pid < 0)
+    {
+        perror("fork error");
+        return;
+    }
+
+    if(pid == 0)
+    {
+        close(pipefd[0]);
+
+        dup2(pipefd[1], STDOUT_FILENO);
+        close(pipefd[1]);
+
+        execvp(leftCmd[0], leftCmd.data());
+
+        perror("execvp left command failed");
+        exit(EXIT_FAILURE);       
+    }
+
+    else
+    {
+        close(pipefd[1]);
+
+        int mainSTDIN = dup(STDIN_FILENO);
+
+        dup2(pipefd[0], STDIN_FILENO);
+        close(pipefd[0]);
+
+        if(opStr == ">>")
+        {
+            std::ofstream appendFile(fileName, std::ios::app);
+
+            if(appendFile.is_open())
+            {
+                appendFile << std::cin.rdbuf();
+                appendFile.close();
+            }
+            else
+            {
+                std::cerr << "error opening file";
+            }
+        }
+
+        else if(opStr == ">")
+        {
+            std::ofstream redirectFile(fileName);
+
+            if(redirectFile.is_open())
+            {
+                redirectFile << std::cin.rdbuf();
+                redirectFile.close();
+            }
+            else
+            {
+                std::cerr << "error opening file";
+            }
+        }
+
+        dup2(mainSTDIN, STDIN_FILENO);
+        close(mainSTDIN);
+
+        waitpid(pid, nullptr, 0);
+    }
+    
 }
